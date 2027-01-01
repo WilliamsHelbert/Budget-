@@ -1,0 +1,58 @@
+{
+  "name": "penge-overblik",
+  "productName": "Penge overblik",
+  "version": "1.0.0",
+  "description": "Penge overblik",
+  "main": "main.js",
+  "author": "William",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "build": {
+    "appId": "dk.william.pengeoverblik",
+    "productName": "Penge overblik",
+    "files": [
+      "main.js",
+      "index.html",
+      "icon.png",
+      "fonts/**"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Penge overblik",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "Penge-overblik-Setup-${version}.exe"
+    },
+    "publish": null,
+    "mac": {
+      "target": [
+        {
+          "target": "zip",
+          "arch": [
+            "arm64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "category": "public.app-category.finance",
+      "identity": null,
+      "artifactName": "Penge-overblik-Mac-AppleSilicon-${version}.zip"
+    },
+    "portable": {
+      "artifactName": "Penge-overblik-${version}.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0"
+  }
+}

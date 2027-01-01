@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Penge overblik</title>
+<meta name="claude:search" content="Et personligt budgetværktøj i dansk. Man skriver sine faste månedlige indtægter og udgifter ind, ser hvad der er tilbage, og sætter penge til side i opsparingspuljer med mål og datoer. Stram schweizisk stil med sort, hvidt og signalrødt, store tal og tykke linjer. Ligner en budgetapp eller en privatøkonomi-tracker.">
+<link rel="stylesheet" href="fonts/archivo.css">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0e0e0e);--side:light-dark(#f4f4f2,#141414);--card:light-dark(#ffffff,#161616);--card2:light-dark(#f4f4f2,#1f1f1f);
+  --ink:light-dark(#111111,#f2f2f2);--ink2:light-dark(#6b6b6b,#9a9a9a);--ink3:light-dark(#a3a3a3,#5f5f5f);
+  --line:light-dark(#e3e3e0,#2a2a2a);--line2:light-dark(#cfcfcb,#3a3a3a);
+  --red:#e4002b;--save:light-dark(#0f7a4a,#3ecf8e);--warn:light-dark(#b45a00,#ffb547);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,select{font:inherit;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums;font-stretch:112%}
+#app{padding:calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 110px);max-width:680px;margin:0 auto}
+
+/* Header */
+.hdr{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:8px 0 18px;padding-top:12px;border-top:6px solid var(--ink)}
+.eyebrow{font-size:13px;font-weight:600;color:var(--ink2)}
+.title{font-size:40px;font-weight:850;font-stretch:112%;letter-spacing:-1px;line-height:1.05;margin-top:2px}
+.addbtn{width:46px;height:46px;display:grid;place-items:center;background:var(--red);color:#fff;border-radius:4px;flex:none}
+.addbtn svg{width:22px;height:22px}
+
+/* Hero-tal */
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:6px 0 18px;border-bottom:1px solid var(--line)}
+.hero .big{font-size:clamp(54px,15vw,96px);font-weight:900;font-stretch:112%;letter-spacing:-3px;line-height:.95}
+.hero .big small{font-size:.32em;letter-spacing:0;font-weight:700;margin-left:6px;color:var(--ink2)}
+.hero .lbl{font-size:15px;font-weight:600}
+.hero .sub{font-size:14px;color:var(--ink2)}
+.neg{color:var(--red)!important}.pos{color:var(--save)}
+
+/* Fordelingsbar */
+.split{display:flex;height:18px;margin:16px 0 8px;background:var(--card2)}
+.split i{display:block;height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--ink2)}
+.keys span{display:inline-flex;align-items:center;gap:6px}.keys b{color:var(--ink);font-weight:700}
+.keys i{width:10px;height:10px;display:inline-block}
+
+/* Tal-felter */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line);margin-top:18px}
+.tile{padding:14px 12px 14px 0;border-bottom:1px solid var(--line)}
+.tile:nth-child(2n){padding-left:14px;border-left:1px solid var(--line)}
+.tile .tl{font-size:13px;color:var(--ink2);font-weight:600}
+.tile .tv{font-size:28px;font-weight:800;letter-spacing:-.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .ts{font-size:12.5px;color:var(--ink3);margin-top:2px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{padding-left:14px!important;border-left:1px solid var(--line)}.tile:first-child{padding-left:0!important;border-left:0}}
+
+/* Sektioner */
+.section{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:34px 0 4px;padding-top:8px;border-top:2px solid var(--ink);font-size:18px;font-weight:800;font-stretch:112%}
+.section small{font-size:13px;font-weight:600;color:var(--ink2);font-stretch:100%}
+.hint{font-size:13px;color:var(--ink3);margin:10px 0 0}
+
+/* Rækker */
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:13px 0;border-bottom:1px solid var(--line);min-height:56px}
+.row .mk{width:6px;align-self:stretch;flex:none;background:var(--c,var(--ink))}
+.row .tx{flex:1;min-width:0}
+.row .tx b{display:block;font-size:16px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tx small{display:block;font-size:13px;color:var(--ink2);margin-top:1px}
+.row .amt{font-size:17px;font-weight:700;text-align:right;white-space:nowrap}
+.row .amt small{display:block;font-size:12px;font-weight:500;color:var(--ink3)}
+@media(hover:hover){button.row:hover{background:var(--card2)}}
+.grp{font-size:12.5px;font-weight:700;color:var(--ink2);margin:16px 0 0;padding-bottom:6px;border-bottom:1px solid var(--line2);display:flex;justify-content:space-between}
+
+/* Tjekliste */
+.tick{width:30px;height:30px;border:2px solid var(--line2);flex:none;display:grid;place-items:center;border-radius:3px}
+.tick svg{width:20px;height:20px;display:none}
+.tick.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}.tick.on svg{display:block}
+.row.done .tx b{text-decoration:line-through;color:var(--ink2)}
+
+/* Opsparingsmål */
+.goal{padding:16px 0;border-bottom:1px solid var(--line)}
+.goal .top{display:flex;align-items:baseline;gap:10px}
+.goal .nm{flex:1;font-size:19px;font-weight:800;font-stretch:112%}
+.goal .pct{font-size:30px;font-weight:900;font-stretch:112%;letter-spacing:-1px}
+.goal .meta{font-size:13.5px;color:var(--ink2);margin-top:2px}
+.prog{height:10px;background:var(--card2);margin:12px 0 10px;position:relative}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--c,var(--ink))}
+.gbtns{display:flex;gap:8px;flex-wrap:wrap}
+.pill{height:38px;padding:0 14px;border:1px solid var(--line2);border-radius:3px;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
+.pill.solid{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill svg{width:15px;height:15px}
+
+/* Forslag */
+.tip{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tip .n{font-size:26px;font-weight:900;font-stretch:112%;color:var(--red);line-height:1;min-width:26px}
+.tip b{display:block;font-size:15.5px}
+.tip p{margin:2px 0 8px;font-size:14px;color:var(--ink2);line-height:1.4}
+
+.empty{padding:34px 0;text-align:left}
+.empty h3{margin:0 0 4px;font-size:22px;font-stretch:112%}
+.empty p{margin:0 0 16px;color:var(--ink2)}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:52px;border-radius:4px;font-size:16px;font-weight:800;background:var(--red);color:#fff}
+.btn.sec{background:transparent;border:1.5px solid var(--ink);color:var(--ink)}
+.btn.dng{background:transparent;border:1.5px solid var(--red);color:var(--red)}
+.btns2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+
+/* Bar-graf */
+.bars{display:flex;align-items:flex-end;gap:6px;height:160px;margin-top:14px;border-bottom:2px solid var(--ink)}
+.bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%}
+.bars i{display:block;width:100%;background:var(--ink)}
+.bars div.cur i{background:var(--red)}
+.blab{display:flex;gap:6px;font-size:11.5px;color:var(--ink2);margin-top:6px}.blab span{flex:1;text-align:center}
+
+/* Navigation */
+#tabbar{position:fixed;z-index:20;left:0;right:0;bottom:0;display:flex;background:var(--bg);border-top:2px solid var(--ink);padding:4px 6px calc(var(--safe-bottom) + 4px)}
+#tabbar .brand{display:none}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 6px;color:var(--ink3);font-size:11px;font-weight:700;position:relative}
+.tab svg{width:22px;height:22px}
+.tab.on{color:var(--ink)}
+.tab.on:before{content:"";position:absolute;top:-6px;left:22%;right:22%;height:4px;background:var(--red)}
+@media(min-width:900px){
+  #tabbar{top:0;right:auto;width:240px;flex-direction:column;border-top:0;border-right:2px solid var(--ink);padding:28px 18px;gap:2px;background:var(--side)}
+  #tabbar .brand{display:block;padding:0 10px 26px;font-size:24px;font-weight:900;font-stretch:112%;line-height:1.05;letter-spacing:-.5px}
+  #tabbar .brand small{display:block;font-size:12.5px;font-weight:600;color:var(--ink2);letter-spacing:0;margin-top:6px;font-stretch:100%}
+  .tab{flex:none;flex-direction:row;gap:12px;padding:12px 10px;font-size:15px;font-weight:600;color:var(--ink2)}
+  .tab svg{width:19px;height:19px}
+  .tab.on:before{top:8px;bottom:8px;left:-18px;right:auto;width:5px;height:auto}
+  #app{margin-left:240px;max-width:none;padding:40px 48px 60px}
+  #app>*{max-width:900px}
+  .sheet{left:240px}
+}
+
+/* Ark og dialog */
+#overlay{position:fixed;inset:0;z-index:50;display:none}#overlay.show{display:block}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;background:var(--bg);border-top:6px solid var(--ink);padding:14px 18px calc(var(--safe-bottom) + 20px);max-height:92vh;overflow:auto;animation:up .25s cubic-bezier(.2,.9,.3,1)}
+.sheethdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sheethdr h2{font-size:22px;margin:0;font-stretch:112%;font-weight:850}
+.sheethdr button{font-size:15px;color:var(--ink2);font-weight:700;padding:8px 0}
+.flabel{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin:16px 0 6px}
+.tf{width:100%;height:52px;border:1.5px solid var(--line2);border-radius:4px;background:var(--bg);padding:0 14px;font-size:17px;outline:none}
+.tf:focus{border-color:var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:4px;overflow:hidden}
+.seg button{height:44px;font-size:14px;font-weight:700;border-left:1.5px solid var(--ink)}.seg button:first-child{border-left:0}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.colors{display:flex;gap:10px;flex-wrap:wrap}
+.colors button{width:36px;height:36px;border-radius:3px;background:var(--c)}
+.colors button.on{outline:3px solid var(--ink);outline-offset:2px}
+.sugg{font-size:13.5px;color:var(--ink2);margin-top:8px}.sugg button{color:var(--red);font-weight:700;text-decoration:underline}
+.dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(88vw,360px);background:var(--bg);border-top:6px solid var(--ink);padding:20px}
+.dialog h3{margin:0 0 6px;font-size:20px;font-stretch:112%}.dialog p{margin:0;color:var(--ink2);font-size:14.5px}
+.toast{position:fixed;z-index:120;left:50%;top:calc(var(--safe-top) + 14px);transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;font-size:14px;font-weight:700;max-width:90vw;text-align:center}
+textarea.tf{height:140px;padding:12px;font-size:13px;font-family:ui-monospace,monospace;resize:vertical}
+.sync{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--ink3)}
+@keyframes up{from{transform:translateY(100%)}}
+@media(prefers-reduced-motion:reduce){.sheet{animation:none}}
+</style>
+</head>
+<body>
+<main id="app"><p style="padding:40px 0;color:#888">Indlæser penge overblik…</p></main>
+<nav id="tabbar"></nav>
+<div id="overlay"></div>
+<script>
+{
+/* ============ Data ============ */
+const LS = 'penge.v1';
+const FREQ = [{m:1,n:'Måned'},{m:3,n:'Kvartal'},{m:6,n:'Halvår'},{m:12,n:'År'}];
+const COLORS = ['#e4002b','#111111','#0f7a4a','#2b5cd6','#b45a00','#7a3fb0'];
+const CATS = ['Bolig','Transport','Abonnementer','Forsikring','Mad','Andet'];
+const blank = () => ({v:1, incomes:[], expenses:[], goals:[], log:[], months:{}, tipsOff:[], payday:1, updated:0});
+const load = () => { try { const v = JSON.parse(localStorage.getItem(LS)); return v && v.v ? Object.assign(blank(), v) : blank(); } catch { return blank(); } };
+let S = load();
+let db = null, syncState = 'lokal', desk = null, inst = '';
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kr = n => Math.round(n).toLocaleString('da-DK') + ' kr.';
+const krs = n => Math.round(n).toLocaleString('da-DK');
+const num = v => { const n = parseFloat(String(v).replace(/\./g, '').replace(',', '.')); return isFinite(n) ? n : 0; };
+const today = () => new Date();
+const mKey = (d = today()) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+const mName = k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('da-DK', {month:'long', year:'numeric'}); };
+const mShort = k => { const [y, m] = k.split('-'); return new Date(+y, +m - 1, 1).toLocaleDateString('da-DK', {month:'short'}).replace('.', ''); };
+const monthsUntil = ds => { if (!ds) return 0; const [y, m] = ds.split('-').map(Number); const t = today(); return (y - t.getFullYear()) * 12 + (m - 1 - t.getMonth()); };
+
+function save() {
+  S.updated = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(S)); } catch {}
+  pushDb();
+}
+
+/* ============ Beregninger ============ */
+const monthlyOf = e => e.amount / (e.freq || 1);
+function calc() {
+  const inc = S.incomes.reduce((a, i) => a + i.amount, 0);
+  const fixed = S.expenses.reduce((a, e) => a + monthlyOf(e), 0);
+  const bills = S.expenses.filter(e => (e.freq || 1) > 1).reduce((a, e) => a + monthlyOf(e), 0);
+  const saving = S.goals.reduce((a, g) => a + (g.saved >= g.target && g.target > 0 ? 0 : (g.monthly || 0)), 0);
+  const saved = S.goals.reduce((a, g) => a + (g.saved || 0), 0);
+  const free = inc - fixed - saving;
+  return {inc, fixed, bills, saving, saved, free, week: free * 12 / 52, rate: inc ? saving / inc : 0};
+}
+const goalSugg = g => { const left = Math.max(0, g.target - g.saved); const m = monthsUntil(g.date); return g.date && m > 0 ? Math.ceil(left / m) : 0; };
+
+/* ============ Ikoner ============ */
+const P = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${d}</svg>`;
+const I = {
+  home: P('<path d="M3 11l9-7 9 7v9H3z"/><path d="M9 20v-6h6v6"/>'),
+  list: P('<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>'),
+  jar: P('<path d="M7 3h10M6 7h12v13H6z"/><path d="M12 11v6M9 14h6"/>'),
+  chart: P('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
+  disk: P('<path d="M4 4h13l3 3v13H4z"/><path d="M8 4v5h8V4M8 20v-6h8v6"/>'),
+  plus: P('<path d="M12 5v14M5 12h14"/>'),
+  check: P('<path d="M5 12l5 5 9-10"/>'),
+  minus: P('<path d="M5 12h14"/>')
+};
+const TABS = [
+  {id:'overblik', t:'Overblik', i:I.home},
+  {id:'budget', t:'Budget', i:I.list},
+  {id:'opsparing', t:'Opsparing', i:I.jar},
+  {id:'historik', t:'Historik', i:I.chart},
+  {id:'backup', t:'Backup', i:I.disk}
+];
+let tab = TABS.some(t => '#' + t.id === location.hash) ? location.hash.slice(1) : 'overblik';
+
+/* ============ Render ============ */
+const $ = s => document.querySelector(s);
+function render() {
+  $('#tabbar').innerHTML = `<div class="brand">Penge<br>overblik<small>${esc(mName(mKey()))}</small></div>` +
+    TABS.map(t => `<button class="tab ${t.id === tab ? 'on' : ''}" data-a="tab" data-id="${t.id}">${t.i}<span>${t.t}</span></button>`).join('');
+  $('#app').innerHTML = VIEWS[tab]();
+}
+const hdr = (eb, title, add) => `<div class="hdr"><div><div class="eyebrow">${eb}</div><div class="title">${title}</div></div>${add ? `<button class="addbtn" data-a="${add}" aria-label="Tilføj">${I.plus}</button>` : ''}</div>`;
+
+const VIEWS = {
+  overblik() {
+    const c = calc(), mk = mKey(), done = (S.months[mk] || {}).done || [];
+    if (!S.incomes.length && !S.expenses.length) return hdr(esc(mName(mk)), 'Overblik') +
+      `<div class="empty"><h3>Start med din indtægt</h3><p>Skriv hvad du får ind hver måned og dine faste udgifter. Så regner appen resten ud.</p><button class="btn" data-a="addIncome">Tilføj indtægt</button></div>`;
+    const inc = c.inc || 1, w = v => Math.max(0, v / inc * 100).toFixed(2);
+    const tasks = [
+      ...(c.bills > 0 ? [{id:'_bills', n:'Regningskonto', s:'Til kvartals- og årsregninger', a:c.bills, c:'#6b6b6b'}] : []),
+      ...S.goals.filter(g => g.monthly > 0 && !(g.target > 0 && g.saved >= g.target)).map(g => ({id:g.id, n:g.name, s:'Opsparing', a:g.monthly, c:g.color}))
+    ];
+    const ndone = tasks.filter(t => done.includes(t.id)).length;
+    return hdr(esc(mName(mk)), 'Overblik') +
+      `<div class="hero"><div class="lbl">Fri til forbrug pr. måned</div>
+        <div class="big num ${c.free < 0 ? 'neg' : ''}">${krs(c.free)}<small>kr.</small></div>
+        <div class="sub">Ca. <b class="num">${kr(c.week)}</b> om ugen efter faste udgifter og opsparing.</div>
+        <div class="split"><i style="width:${w(c.fixed)}%;background:var(--ink)"></i><i style="width:${w(c.saving)}%;background:var(--red)"></i></div>
+        <div class="keys"><span><i style="background:var(--ink)"></i>Faste <b class="num">${Math.round(c.fixed / inc * 100)}%</b></span><span><i style="background:var(--red)"></i>Opsparing <b class="num">${Math.round(c.saving / inc * 100)}%</b></span><span><i style="background:var(--card2);outline:1px solid var(--line2)"></i>Fri <b class="num">${Math.round(Math.max(0, c.free) / inc * 100)}%</b></span></div>
+      </div>
+      <div class="tiles">
+        ${tile('Indtægt', kr(c.inc), S.incomes.length + ' kilde' + (S.incomes.length === 1 ? '' : 'r'))}
+        ${tile('Faste udgifter', kr(c.fixed), S.expenses.length + ' poster')}
+        ${tile('Til opsparing', kr(c.saving), Math.round(c.rate * 100) + '% af indtægten')}
+        ${tile('Opsparet i alt', kr(c.saved), S.goals.length + (S.goals.length === 1 ? ' pulje' : ' puljer'), 'pos')}
+      </div>
+      ${tasks.length ? `<div class="section">Overførsler i ${esc(mName(mk).split(' ')[0])}<small>${ndone} af ${tasks.length}</small></div>
+        ${tasks.map(t => `<button class="row ${done.includes(t.id) ? 'done' : ''}" data-a="tick" data-id="${t.id}"><span class="tick ${done.includes(t.id) ? 'on' : ''}">${I.check}</span><span class="tx"><b>${esc(t.n)}</b><small>${esc(t.s)}</small></span><span class="amt num">${kr(t.a)}</span></button>`).join('')}
+        <p class="hint">Sæt flueben når du har overført. Opsparingen tælles op med det samme.</p>` : ''}
+      ${tipsHTML(c)}`;
+  },
+
+  budget() {
+    const c = calc();
+    const byCat = CATS.map(cat => ({cat, list: S.expenses.filter(e => (e.cat || 'Andet') === cat)})).filter(g => g.list.length);
+    return hdr('Faste poster', 'Budget', 'addExpense') +
+      `<div class="section">Indtægt<small class="num">${kr(c.inc)} / md.</small></div>
+      ${S.incomes.map(i => `<button class="row" data-a="editIncome" data-id="${i.id}"><span class="mk" style="--c:var(--save)"></span><span class="tx"><b>${esc(i.name)}</b><small>Hver måned</small></span><span class="amt num pos">+${kr(i.amount)}</span></button>`).join('')}
+      <button class="row" data-a="addIncome"><span class="tx"><b style="color:var(--ink2)">+ Tilføj indtægt</b></span></button>
+      <div class="section">Faste udgifter<small class="num">${kr(c.fixed)} / md.</small></div>
+      ${byCat.length ? byCat.map(g => `<div class="grp"><span>${g.cat}</span><span class="num">${kr(g.list.reduce((a, e) => a + monthlyOf(e), 0))} / md.</span></div>` +
+        g.list.map(e => `<button class="row" data-a="editExpense" data-id="${e.id}"><span class="tx"><b>${esc(e.name)}</b><small>${FREQ.find(f => f.m === (e.freq || 1)).n === 'Måned' ? 'Hver måned' : kr(e.amount) + ' pr. ' + FREQ.find(f => f.m === e.freq).n.toLowerCase()}</small></span><span class="amt num">${kr(monthlyOf(e))}<small>/ md.</small></span></button>`).join('')).join('')
+      : `<p class="hint">Ingen udgifter endnu. Tryk på + for at tilføje husleje, mobil, forsikring osv.</p>`}
+      <button class="row" data-a="addExpense"><span class="tx"><b style="color:var(--ink2)">+ Tilføj udgift</b></span></button>
+      <p class="hint">Udgifter der betales hvert kvartal, halvår eller år deles ud pr. måned, så de aldrig kommer bag på dig.</p>`;
+  },
+
+  opsparing() {
+    const c = calc();
+    return hdr('Sæt penge til side', 'Opsparing', 'addGoal') +
+      (S.goals.length ? `<div class="tiles" style="margin-top:0">${tile('Opsparet i alt', kr(c.saved), '', 'pos')}${tile('Pr. måned', kr(c.saving), Math.round(c.rate * 100) + '% af indtægten')}</div>` +
+      S.goals.map(g => {
+        const p = g.target > 0 ? Math.min(100, g.saved / g.target * 100) : 0, s = goalSugg(g), m = monthsUntil(g.date);
+        const left = Math.max(0, g.target - g.saved), eta = g.monthly > 0 && left > 0 ? Math.ceil(left / g.monthly) : 0;
+        const meta = [g.target > 0 ? `${kr(g.saved)} af ${kr(g.target)}` : `${kr(g.saved)} opsparet`,
+          g.monthly ? `${kr(g.monthly)} / md.` : 'Intet fast beløb',
+          g.target > 0 && left <= 0 ? 'Mål nået' : g.date ? (m > 0 ? `${m} md. til ${esc(fmtYM(g.date))}` : 'Datoen er passeret') : eta ? `Nået om ca. ${eta} md.` : ''].filter(Boolean).join(' · ');
+        const behind = s && g.monthly < s ? `<div class="meta neg">Sæt ${kr(s)} / md. til side for at nå det til tiden.</div>` : '';
+        return `<div class="goal" style="--c:${esc(g.color)}"><div class="top"><span class="nm">${esc(g.name)}</span>${g.target > 0 ? `<span class="pct num">${Math.floor(p)}%</span>` : ''}</div>
+          <div class="meta num">${meta}</div>${behind}
+          ${g.target > 0 ? `<div class="prog"><i style="width:${p}%"></i></div>` : '<div style="height:12px"></div>'}
+          <div class="gbtns"><button class="pill solid" data-a="move" data-id="${g.id}" data-d="1">${I.plus}Indbetal</button><button class="pill" data-a="move" data-id="${g.id}" data-d="-1">${I.minus}Brug</button><button class="pill" data-a="editGoal" data-id="${g.id}">Ret</button></div></div>`;
+      }).join('') + `<p class="hint">Faste månedlige beløb kommer på listen over overførsler under Overblik.</p>`
+      : `<div class="empty"><h3>Ingen puljer endnu</h3><p>Lav en pulje til noget du gerne vil købe, fx en rejse eller en ny computer. Sæt et mål og en dato, så regner appen ud hvad du skal lægge til side.</p><button class="btn" data-a="addGoal">Ny pulje</button>
+        <button class="btn sec" style="margin-top:10px" data-a="addBuffer">Opret bufferkonto</button></div>`);
+  },
+
+  historik() {
+    const months = [], t = today();
+    for (let i = 11; i >= 0; i--) months.push(mKey(new Date(t.getFullYear(), t.getMonth() - i, 1)));
+    const sums = months.map(k => S.log.filter(l => l.m === k && l.amount > 0).reduce((a, l) => a + l.amount, 0));
+    const max = Math.max(1, ...sums);
+    const log = [...S.log].sort((a, b) => b.t - a.t).slice(0, 60);
+    return hdr('Sidste 12 måneder', 'Historik') +
+      `<div class="section">Sat til side pr. måned<small class="num">${kr(sums.reduce((a, b) => a + b, 0))} i alt</small></div>
+      <div class="bars">${sums.map((v, i) => `<div class="${i === 11 ? 'cur' : ''}" title="${kr(v)}"><i style="height:${(v / max * 100).toFixed(1)}%"></i></div>`).join('')}</div>
+      <div class="blab">${months.map(k => `<span>${mShort(k)}</span>`).join('')}</div>
+      <div class="section">Bevægelser</div>
+      ${log.length ? log.map(l => { const g = S.goals.find(x => x.id === l.goal); return `<div class="row"><span class="mk" style="--c:${esc(g ? g.color : '#999')}"></span><span class="tx"><b>${esc(g ? g.name : 'Slettet pulje')}</b><small>${new Date(l.t).toLocaleDateString('da-DK', {day:'numeric', month:'short', year:'numeric'})}${l.note ? ' · ' + esc(l.note) : ''}</small></span><span class="amt num ${l.amount < 0 ? 'neg' : 'pos'}">${l.amount > 0 ? '+' : ''}${kr(l.amount)}</span></div>`; }).join('')
+        : '<p class="hint">Ingen bevægelser endnu. De kommer her, når du indbetaler eller bruger af en pulje.</p>'}`;
+  },
+
+  backup() {
+    const st = {synk:['var(--save)', 'Gemt i skyen'], gemmer:['var(--warn)', 'Gemmer…'], lokal:['var(--ink3)', 'Kun på denne enhed'], fejl:['var(--red)', 'Kunne ikke gemme i skyen']}[syncState];
+    return hdr('Data', 'Backup') +
+      `<div class="section">Gemt<small>${S.updated ? new Date(S.updated).toLocaleString('da-DK', {dateStyle:'medium', timeStyle:'short'}) : 'Intet endnu'}</small></div>
+      <div class="row"><span class="tx"><b><span class="sync" style="background:${st[0]}"></span>${st[1]}</b><small>Dine tal gemmes på din Claude-konto, så de er de samme på Mac, pc og telefon.</small></span></div>
+      ${inst === 'available' || inst === 'installed' ? `<div class="section">Program på computeren</div>
+      <p class="hint" style="margin-top:6px">${inst === 'installed' ? 'Appen er installeret på denne computer.' : 'Installer appen som et program med eget vindue og ikon. Dine tal er de samme som her.'}</p>
+      <button class="btn" style="margin-top:12px" data-a="install">${inst === 'installed' ? 'Åbn program' : 'Installer på computeren'}</button>` : ''}
+      <div class="section">Kopier backup</div>
+      <p class="hint" style="margin-top:6px">Kopier alle dine data som tekst og gem dem fx i en note.</p>
+      <div class="btns2"><button class="btn sec" data-a="copy">Kopier</button><button class="btn sec" data-a="import">Indsæt backup</button></div>
+      <div class="section">Nulstil</div>
+      <button class="btn dng" style="margin-top:12px" data-a="reset">Slet alle data</button>`;
+  }
+};
+const tile = (l, v, s, cls = '') => `<div class="tile"><div class="tl">${l}</div><div class="tv num ${cls}">${v}</div>${s ? `<div class="ts">${s}</div>` : ''}</div>`;
+const fmtYM = ds => { const [y, m] = ds.split('-').map(Number); return new Date(y, m - 1, 1).toLocaleDateString('da-DK', {month:'short', year:'numeric'}); };
+
+/* ============ Forslag ============ */
+function tipsHTML(c) {
+  const buf = S.goals.find(g => g.kind === 'buffer'), need = Math.round(c.fixed * 3);
+  const tips = [
+    !buf && c.fixed > 0 && {id:'buffer', h:'Lav en bufferkonto', p:`Tre måneders faste udgifter, ca. ${kr(need)}, så en uventet regning ikke rammer dine andre puljer.`, a:'addBuffer', b:'Opret buffer'},
+    c.rate < .1 && c.inc > 0 && {id:'rate', h:'Betal dig selv først', p:`Du sparer ${Math.round(c.rate * 100)}% op. Prøv at flytte 10 til 20% (${kr(c.inc * .1)} til ${kr(c.inc * .2)}) samme dag lønnen kommer.`},
+    c.bills > 0 && {id:'bills', h:'Regningskonto', p:`Dine kvartals- og årsregninger koster ${kr(c.bills)} om måneden. Flyt beløbet til en separat konto hver måned.`},
+    c.free > 0 && {id:'week', h:'Ugebudget', p:`Overfør ${kr(c.week)} til et forbrugskort hver uge. Så kan du se med det samme, om du bruger for meget.`},
+    S.goals.length === 0 && {id:'goal', h:'Lav en pulje til noget du vil købe', p:'Fx en rejse eller en ny telefon. Sæt mål og dato, så får du et månedligt beløb.', a:'addGoal', b:'Ny pulje'}
+  ].filter(t => t && !S.tipsOff.includes(t.id));
+  if (!tips.length) return '';
+  return `<div class="section">Forslag</div>` + tips.map((t, i) => `<div class="tip"><span class="n num">${i + 1}</span><div><b>${t.h}</b><p>${t.p}</p><div class="gbtns">${t.a ? `<button class="pill solid" data-a="${t.a}">${t.b}</button>` : ''}<button class="pill" data-a="tipOff" data-id="${t.id}">Skjul</button></div></div></div>`).join('');
+}
+
+/* ============ Ark / dialog ============ */
+const ov = $('#overlay');
+function sheet(title, body, onSave, onDel) {
+  ov.innerHTML = `<div class="scrim" data-x></div><form class="sheet" id="sh"><div class="sheethdr"><h2>${title}</h2><button type="button" data-x>Luk</button></div>${body}
+    <button class="btn" type="submit" style="margin-top:22px">Gem</button>${onDel ? '<button class="btn dng" type="button" id="del" style="margin-top:10px">Slet</button>' : ''}</form>`;
+  ov.classList.add('show');
+  const f = $('#sh');
+  f.onsubmit = e => { e.preventDefault(); if (onSave(f) !== false) { close(); save(); render(); } };
+  if (onDel) $('#del').onclick = () => confirmD('Slet?', 'Det kan ikke fortrydes.', 'Slet', () => { onDel(); save(); render(); });
+  f.querySelectorAll('.seg,.colors').forEach(s => s.onclick = e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); s.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); s.dataset.v = b.dataset.v; s.dispatchEvent(new Event('pick')); });
+  setTimeout(() => f.querySelector('input')?.focus(), 250);
+}
+function close() { ov.classList.remove('show'); ov.innerHTML = ''; }
+function confirmD(h, p, ok, fn) {
+  ov.innerHTML = `<div class="scrim" data-x></div><div class="dialog"><h3>${h}</h3><p>${p}</p><div class="btns2"><button class="btn sec" data-x>Annuller</button><button class="btn" id="ok">${ok}</button></div></div>`;
+  ov.classList.add('show'); $('#ok').onclick = () => { close(); fn(); };
+}
+ov.addEventListener('click', e => { if (e.target.closest('[data-x]')) close(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+function toast(t) { const el = document.createElement('div'); el.className = 'toast'; el.textContent = t; document.body.appendChild(el); setTimeout(() => el.remove(), 2200); }
+const fld = (id, l, v = '', type = 'text', ph = '') => `<label class="flabel" for="${id}">${l}</label><input class="tf" id="${id}" type="${type}" ${type === 'text' && /amt|tgt|mon/.test(id) ? 'inputmode="decimal"' : ''} value="${esc(v)}" placeholder="${esc(ph)}">`;
+const seg = (id, l, opts, cur) => `<span class="flabel">${l}</span><div class="seg" id="${id}" data-v="${esc(cur)}" style="grid-template-columns:repeat(${Math.min(opts.length, 4)},minmax(0,1fr))">${opts.map(o => `<button type="button" data-v="${esc(o.v)}" class="${String(o.v) === String(cur) ? 'on' : ''}">${o.n}</button>`).join('')}</div>`;
+const val = id => $('#' + id).value.trim();
+const need = (id, msg) => { if (!val(id)) { toast(msg); $('#' + id).focus(); return false; } return true; };
+
+function incomeSheet(i) {
+  const it = i || {name:'', amount:''};
+  sheet(i ? 'Ret indtægt' : 'Ny indtægt', fld('nm', 'Navn', it.name, 'text', 'Fx løn') + fld('amt', 'Beløb pr. måned (efter skat)', it.amount || '', 'text', '0'), () => {
+    if (!need('nm', 'Skriv et navn') || !need('amt', 'Skriv et beløb')) return false;
+    const o = {id: it.id || uid(), name: val('nm'), amount: num(val('amt'))};
+    i ? Object.assign(i, o) : S.incomes.push(o);
+  }, i && (() => S.incomes = S.incomes.filter(x => x !== i)));
+}
+function expenseSheet(e) {
+  const it = e || {name:'', amount:'', freq:1, cat:'Bolig'};
+  sheet(e ? 'Ret udgift' : 'Ny udgift', fld('nm', 'Navn', it.name, 'text', 'Fx husleje') + fld('amt', 'Beløb', it.amount || '', 'text', '0') +
+    seg('fq', 'Betales hver', FREQ.map(f => ({v:f.m, n:f.n})), it.freq || 1) +
+    seg('ct', 'Kategori', CATS.map(c => ({v:c, n:c})), it.cat || 'Andet').replace('repeat(4,', 'repeat(3,'), () => {
+    if (!need('nm', 'Skriv et navn') || !need('amt', 'Skriv et beløb')) return false;
+    const o = {id: it.id || uid(), name: val('nm'), amount: num(val('amt')), freq: +$('#fq').dataset.v, cat: $('#ct').dataset.v};
+    e ? Object.assign(e, o) : S.expenses.push(o);
+  }, e && (() => S.expenses = S.expenses.filter(x => x !== e)));
+}
+function goalSheet(g, preset) {
+  const it = g || Object.assign({name:'', target:'', saved:0, monthly:'', date:'', color:COLORS[S.goals.length % COLORS.length]}, preset);
+  sheet(g ? 'Ret pulje' : 'Ny pulje', fld('nm', 'Hvad sparer du op til?', it.name, 'text', 'Fx rejse til Japan') + fld('tgt', 'Mål (beløb)', it.target || '', 'text', 'Tomt = intet mål') +
+    fld('dt', 'Hvornår skal du bruge pengene? (valgfri)', it.date, 'month') + fld('mon', 'Lægges til side pr. måned', it.monthly || '', 'text', '0') + '<div class="sugg" id="sg"></div>' +
+    (g ? '' : fld('sv', 'Har du allerede sparet noget op?', it.saved || '', 'text', '0')) +
+    `<span class="flabel">Farve</span><div class="colors" id="cl" data-v="${esc(it.color)}">${COLORS.map(c => `<button type="button" aria-label="Farve" data-v="${c}" style="--c:${c}" class="${c === it.color ? 'on' : ''}"></button>`).join('')}</div>`, () => {
+    if (!need('nm', 'Skriv et navn')) return false;
+    const o = {id: it.id || uid(), name: val('nm'), target: num(val('tgt')), date: val('dt'), monthly: num(val('mon')), color: $('#cl').dataset.v, kind: it.kind || ''};
+    if (!g) { o.saved = num(val('sv')); S.goals.push(o); if (o.saved) S.log.push({id:uid(), t:Date.now(), m:mKey(), goal:o.id, amount:o.saved, note:'Startbeløb'}); }
+    else Object.assign(g, o);
+  }, g && (() => S.goals = S.goals.filter(x => x !== g)));
+  const upd = () => {
+    const s = goalSugg({target: num(val('tgt')), saved: g ? g.saved : num($('#sv')?.value || 0), date: val('dt')});
+    $('#sg').innerHTML = s ? `For at nå målet til tiden: <b class="num">${kr(s)}</b> / md. <button type="button" id="use">Brug det</button>` : '';
+    if (s) $('#use').onclick = () => { $('#mon').value = s; };
+  };
+  ['tgt', 'dt', 'sv'].forEach(id => $('#' + id)?.addEventListener('input', upd)); upd();
+}
+function moveSheet(g, dir) {
+  sheet(dir > 0 ? `Indbetal til ${esc(g.name)}` : `Brug fra ${esc(g.name)}`, fld('amt', 'Beløb', dir > 0 && g.monthly ? g.monthly : '', 'text', '0') + fld('nt', 'Note (valgfri)', '', 'text', dir > 0 ? '' : 'Hvad købte du?'), () => {
+    if (!need('amt', 'Skriv et beløb')) return false;
+    const a = num(val('amt')) * dir;
+    g.saved = Math.max(0, (g.saved || 0) + a);
+    S.log.push({id:uid(), t:Date.now(), m:mKey(), goal:g.id, amount:a, note:val('nt')});
+    toast(dir > 0 ? 'Indbetalt' : 'Trukket');
+  });
+}
+
+/* ============ Handlinger ============ */
+const find = (arr, id) => arr.find(x => x.id === id);
+const ACT = {
+  tab: d => { tab = d.id; history.replaceState(null, '', '#' + tab); render(); scrollTo(0, 0); },
+  addIncome: () => incomeSheet(), editIncome: d => incomeSheet(find(S.incomes, d.id)),
+  addExpense: () => expenseSheet(), editExpense: d => expenseSheet(find(S.expenses, d.id)),
+  addGoal: () => goalSheet(), editGoal: d => goalSheet(find(S.goals, d.id)),
+  addBuffer: () => goalSheet(null, {name:'Buffer', target: Math.round(calc().fixed * 3), kind:'buffer', color:'#111111'}),
+  move: d => moveSheet(find(S.goals, d.id), +d.d),
+  tipOff: d => { S.tipsOff.push(d.id); save(); render(); },
+  tick: d => {
+    const mk = mKey(), mo = S.months[mk] = S.months[mk] || {done:[]}, on = mo.done.includes(d.id), g = find(S.goals, d.id);
+    mo.done = on ? mo.done.filter(x => x !== d.id) : [...mo.done, d.id];
+    if (g) {
+      if (!on) { g.saved += g.monthly; S.log.push({id:uid(), t:Date.now(), m:mk, goal:g.id, amount:g.monthly, note:'Månedlig overførsel', auto:1}); }
+      else { const i = S.log.findLastIndex(l => l.goal === g.id && l.m === mk && l.auto); if (i >= 0) { g.saved = Math.max(0, g.saved - S.log[i].amount); S.log.splice(i, 1); } }
+    }
+    save(); render();
+  },
+  copy: async () => { try { await navigator.clipboard.writeText(JSON.stringify(S)); toast('Kopieret'); } catch { sheet('Kopier backup', `<textarea class="tf" readonly>${esc(JSON.stringify(S))}</textarea><p class="hint">Marker teksten og kopier den.</p>`, () => {}); } },
+  import: () => sheet('Indsæt backup', '<label class="flabel" for="bk">Indsæt den kopierede tekst</label><textarea class="tf" id="bk"></textarea>', () => {
+    try { const v = JSON.parse($('#bk').value); if (!v || !v.v) throw 0; S = Object.assign(blank(), v); toast('Backup indlæst'); } catch { toast('Teksten kunne ikke læses'); return false; }
+  }),
+  install: async () => { try { if (inst === 'installed') await desk.install.open?.(); else { await desk.install.request(); inst = await desk.install.state(); render(); } } catch { toast('Installationen blev ikke gennemført'); } },
+  reset: () => confirmD('Slet alle data?', 'Alle indtægter, udgifter og puljer slettes på alle dine enheder.', 'Slet alt', () => { S = blank(); save(); render(); })
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](b.dataset); });
+addEventListener('hashchange', () => { const h = location.hash.slice(1); if (TABS.some(t => t.id === h)) { tab = h; render(); } });
+
+/* ============ Synk med Claude-konto ============ */
+let dbTimer = null, writing = false;
+function setSync(s) { syncState = s; if (tab === 'backup' && !ov.classList.contains('show')) render(); }
+function pushDb() {
+  if (!db) return;
+  clearTimeout(dbTimer); setSync('gemmer');
+  dbTimer = setTimeout(async () => {
+    if (writing) return pushDb();
+    writing = true;
+    try { await db.doc('budget/main').set({json: JSON.stringify(S), updated: S.updated}); setSync('synk'); }
+    catch { setSync('fejl'); }
+    writing = false;
+  }, 600);
+}
+function applyRemote(snap) {
+  if (!snap.exists) return false;
+  const d = snap.data();
+  if (d.updated > S.updated) {
+    try { S = Object.assign(blank(), JSON.parse(d.json)); localStorage.setItem(LS, JSON.stringify(S)); } catch {}
+    if (!ov.classList.contains('show')) render();
+  }
+  return true;
+}
+(async () => {
+  try {
+    const d = await window.claude?.use?.('db');
+    if (!d) return;
+    db = d;
+    const ref = db.doc('budget/main');
+    const snap = await ref.get();
+    const has = applyRemote(snap);
+    if ((!has && !snap.metadata?.fromCache && S.updated) || (has && S.updated > snap.data().updated)) pushDb();
+    else setSync('synk');
+    ref.onSnapshot(s => { if (!writing) applyRemote(s); }, () => {});
+  } catch { setSync('fejl'); }
+})();
+
+(async () => {
+  try {
+    desk = await window.claude?.use?.('desktop');
+    if (desk?.fs) { inst = 'installed-running'; return; }
+    inst = (await desk?.install?.state?.()) || 'unavailable';
+    if (tab === 'backup' && !ov.classList.contains('show')) render();
+  } catch { inst = 'unavailable'; }
+})();
+
+render();
+}
+</script>
+</body>
+</html>
